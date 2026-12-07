@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>设施农业典型温室 · 3D 交互式拆解图谱</title>
+<style>
+:root{
+  --bg:#ecedef;
+  --surface:#ffffff;
+  --panel:rgba(255,255,255,.92);
+  --ink:#16181b;
+  --mute:#64748b;
+  --line:#dde1e6;
+  --accent:#0f766e;
+  --mono:'JetBrains Mono','Cascadia Code','Consolas',monospace;
+  --sans:'Inter','PingFang SC','Microsoft YaHei',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;line-height:1.55}
+a{color:inherit;text-decoration:none}
+
+.wrap{max-width:1360px;margin:0 auto;padding:36px 28px 64px}
+
+/* Header */
+.hero{background:var(--surface);border:1px solid var(--line);padding:34px 36px 28px;position:relative;overflow:hidden;box-shadow:0 4px 20px rgba(15,23,42,.04)}
+.hero::before{content:'';position:absolute;left:0;top:0;width:100%;height:4px;background:linear-gradient(90deg,#ea580c,#0e7490,#0d9488,#2563eb,#7c3aed,#d97706,#0369a1,#059669)}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:1.6px;color:var(--mute);text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:#0d9488;display:inline-block}
+.hero h1{margin:10px 0 8px;font-size:32px;font-weight:800;letter-spacing:-.5px;line-height:1.2}
+.hero p{margin:0;max-width:860px;color:#475569;font-size:14.5px}
+
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.stat{background:#f8fafc;border:1px solid var(--line);padding:12px 14px}
+.stat .k{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:1px;color:var(--mute);text-transform:uppercase}
+.stat .v{font-family:var(--mono);font-size:22px;font-weight:800;margin-top:2px;color:var(--ink)}
+.stat .s{font-size:11.5px;color:var(--mute);margin-top:2px}
+
+/* Filter bar */
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 18px}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.fbtn{height:34px;padding:0 14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12.5px;font-weight:600;cursor:pointer;transition:all .15s}
+.fbtn:hover{border-color:#94a3b8;background:#f8fafc}
+.fbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hint{font-family:var(--mono);font-size:11px;color:var(--mute)}
+
+/* Cards Grid */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;transition:transform .18s,box-shadow .18s,border-color .18s;position:relative}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(15,23,42,.08);border-color:#cbd5e1}
+.card.hidden{display:none}
+.card-top{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
+.svg-box{width:236px;min-width:236px;background:#f8fafc;border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 10px;position:relative}
+.svg-box .num{position:absolute;left:10px;top:8px;font-family:var(--mono);font-size:10px;font-weight:700;color:var(--mute)}
+.svg-box .tag{position:absolute;right:8px;top:8px;font-family:var(--mono);font-size:9px;font-weight:700;padding:1px 6px;color:#fff;letter-spacing:.5px}
+.card-head{padding:16px 18px 14px;flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.card-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.card-title h2{margin:0;font-size:18px;font-weight:800;letter-spacing:-.2px}
+.card-en{font-family:var(--mono);font-size:10px;color:var(--mute);letter-spacing:.8px;margin-top:2px}
+.card-desc{margin:8px 0 10px;font-size:12.8px;color:#475569;line-height:1.5}
+.specs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 12px;font-size:11.5px;border-top:1px dashed var(--line);padding-top:9px}
+.specs div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.specs span{color:var(--mute);margin-right:4px}
+.specs b{font-family:var(--mono);font-weight:700;color:var(--ink)}
+
+.card-foot{padding:11px 16px;background:#fbfcfd;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.std-pill{font-family:var(--mono);font-size:10.5px;color:#475569;background:#f1f5f9;border:1px solid var(--line);padding:3px 8px}
+.actions{display:flex;gap:7px}
+.btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;font-size:12px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:all .15s}
+.btn:hover{background:#f1f5f9;border-color:#94a3b8}
+.btn-primary{color:#fff;border-color:transparent}
+.btn-primary:hover{filter:brightness(1.08)}
+
+/* Section headers */
+.sec-hd{margin:40px 0 14px;display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:8px}
+.sec-hd h3{margin:0;font-size:18px;font-weight:800}
+.sec-hd span{font-family:var(--mono);font-size:11px;color:var(--mute);letter-spacing:1px}
+
+/* Comparison Table */
+.tbl-wrap{background:#fff;border:1px solid var(--line);overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:11px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f8fafc;font-family:var(--mono);font-size:11px;font-weight:700;color:#334155;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafbfc}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+/* References */
+.refs{background:#fff;border:1px solid var(--line);padding:20px 26px}
+.refs ol{margin:0;padding-left:20px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px 28px;font-size:12.5px;color:#334155}
+.refs li strong{font-family:var(--mono);color:var(--ink)}
+
+/* Footer */
+.foot{margin-top:34px;text-align:center;font-size:12px;color:var(--mute);font-family:var(--mono)}
+
+/* Embedded 3D Preview Modal */
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.72);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.modal-box{width:min(1440px,96vw);height:min(860px,92vh);background:#ecedef;border:1px solid #334155;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.modal-bar{height:44px;background:#16181b;color:#fff;padding:0 16px;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600}
+.modal-bar .m-acts{display:flex;align-items:center;gap:10px}
+.modal-bar a,.modal-bar button{height:28px;padding:0 12px;font-size:12px;font-weight:600;border:1px solid #475569;background:#273240;color:#fff;cursor:pointer;display:inline-flex;align-items:center}
+.modal-bar button:hover,.modal-bar a:hover{background:#334155}
+.modal iframe{flex:1;width:100%;border:none;background:#ecedef}
+
+@media (max-width:1020px){
+  .grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .refs ol{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .card-top{flex-direction:column}
+  .svg-box{width:100%;min-width:0;border-right:none;border-bottom:1px solid var(--line)}
+  .hero h1{font-size:24px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow"><i></i> CONTROLLED ENVIRONMENT AGRICULTURE · 3D INTERACTIVE TEARDOWN ATLAS</div>
+    <h1>设施农业典型温室 · 3D 交互式拆解图谱</h1>
+    <p>系统涵盖我国及全球设施农业中最具代表性的 <strong>8 大典型温室类型</strong>。每座温室均基于真实国家/行业工程标准参数，以 Three.js 构建单页离线 3D 交互式拆解模拟器，支持<strong>实景 / 建筑剖切 / 垂直分层爆炸拆解</strong>、<strong>24 小时太阳时小气候物理仿真</strong>与 <strong>6 大机电/结构子系统独立显隐</strong>。</p>
+    <div class="stats">
+      <div class="stat"><div class="k">GREENHOUSE TYPES</div><div class="v">8 座</div><div class="s">覆盖主流生产、热带、光伏与仿生穹顶</div></div>
+      <div class="stat"><div class="k">INTERACTIVE SUBSYSTEMS</div><div class="v">48 组</div><div class="s">骨架、围护、通风、遮阳、水肥、采暖</div></div>
+      <div class="stat"><div class="k">ENGINEERING STANDARDS</div><div class="v">12+ 项</div><div class="s">GB/T 51057 · 51424 · 50797 · JGJ 7</div></div>
+      <div class="stat"><div class="k">RUNTIME FORMAT</div><div class="v">&lt; 800 KB</div><div class="s">纯离线单页 WebGL · 零外部依赖</div></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="filters">
+      <button class="fbtn on" data-cat="all">全部 8 座</button>
+      <button class="fbtn" data-cat="mainstream">主流生产型 (4)</button>
+      <button class="fbtn" data-cat="climate">气候适应型 (2)</button>
+      <button class="fbtn" data-cat="advanced">新能源与仿生立体型 (2)</button>
+    </div>
+    <div class="hint">快捷键（模拟器内）：Space 暂停 · E 爆炸拆解 · C 建筑剖切 · 1–6 视角 · H 隐藏界面</div>
+  </div>
+
+  <section class="grid" id="cards"></section>
+
+  <div class="sec-hd">
+    <h3>全系列 8 大温室核心工程参数横向对比</h3>
+    <span>ENGINEERING COMPARISON MATRIX</span>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>温室类型</th>
+          <th>代表尺度 / 面积</th>
+          <th>覆盖材料与热工</th>
+          <th>核心环控机制</th>
+          <th>代表栽培模式</th>
+          <th>典型适用区域</th>
+          <th>主要执行标准</th>
+        </tr>
+      </thead>
+      <tbody id="cmp-body"></tbody>
+    </table>
+  </div>
+
+  <div class="sec-hd">
+    <h3>参考文献与现行执行标准汇总</h3>
+    <span>STANDARDS &amp; REFERENCES</span>
+  </div>
+  <div class="refs">
+    <ol>
+      <li><strong>GB/T 51057-2015</strong>《种植塑料大棚工程技术规范》，住房和城乡建设部、国家质检总局，2015。</li>
+      <li><strong>GB/T 51424-2022</strong>《农业温室结构设计标准》，住房和城乡建设部、国家市场监督管理总局，2022。</li>
+      <li><strong>NY/T 2970-2016</strong>《连栋温室建设标准》，中华人民共和国农业部，2016。</li>
+      <li><strong>GB/T 4455-2019</strong>《农业用聚乙烯吹塑棚膜》，国家市场监督管理总局、国家标准委，2019。</li>
+      <li><strong>JG/T 116-2012</strong>《聚碳酸酯（PC）中空板》，住房和城乡建设部，2012。</li>
+      <li><strong>GB 50797-2012</strong>《光伏发电站设计规范》，住房和城乡建设部、国家质检总局，2012。</li>
+      <li><strong>JGJ 7-2010</strong>《空间网格结构技术规程》，住房和城乡建设部，2010。</li>
+      <li><strong>GB/T 50485-2020</strong>《微灌工程技术标准》，住房和城乡建设部、国家市场监督管理总局，2020。</li>
+      <li><strong>JB/T 10294-2013</strong>《湿帘降温装置》&amp; <strong>JB/T 10297-2014</strong>《温室加热系统设计规范》，工信部。</li>
+      <li><strong>NY/T 7</strong>《农用塑料棚装配式钢管骨架》&amp; <strong>GB/T 13912-2020</strong>《钢铁制件热浸镀锌层技术要求》。</li>
+      <li>周长吉主编，《现代温室工程》，北京：化学工业出版社；李天来主编，《设施蔬菜栽培学》（第3版），中国农业出版社。</li>
+      <li>徐伟忠著，《鸟巢温室开发与利用》（第2版），北京：解放军出版社，2015；Kacira M et al., <em>Trans. ASAE</em>, 2004, 47(6).</li>
+    </ol>
+  </div>
+
+  <footer class="foot">
+    设施农业典型温室 · 3D 交互式拆解图谱
+  </footer>
+</div>
+
+<!-- Quick Embedded 3D Preview Modal -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-bar">
+      <span id="m-title">3D 交互式拆解预览</span>
+      <div class="m-acts">
+        <a id="m-open" href="#" target="_blank" rel="noopener">新窗口全屏打开 ↗</a>
+        <button id="m-close">✕ 关闭</button>
+      </div>
+    </div>
+    <iframe id="m-frame" title="3D Greenhouse Teardown"></iframe>
+  </div>
+</div>
+
+<script>
+const ITEMS = [
+  {
+    no: '01',
+    cat: 'climate',
+    tag: '北方越冬节能',
+    accent: '#ea580c',
+    name: '西北节能型日光温室',
+    en: 'CHINESE SOLAR GREENHOUSE',
+    repo: 'solar-greenhouse-teardown',
+    dims: '64.9m × 8.7m (532 m²)',
+    height: '脊高 4.00 m · 36°后坡',
+    cover: 'PO棚膜 + 机械保温卷被',
+    highlight: '580mm 夹心保温砖墙',
+    control: '昼卷夜铺保温被 + 顶窗卷膜通风 + 砖墙蓄热',
+    crop: '北方越冬反季节果菜（番茄/黄瓜）',
+    region: '华北、西北、东北高寒区',
+    std: '西北日光温室施工图 / GB/T 51424',
+    desc: '中国特色高效节能型温室，依靠南向精准放样采光弧面、580mm 聚苯板复合夹心保温后墙与机械外保温卷被，实现冬季严寒不加温或少加温越冬生产。',
+    svg: `<svg width="206" height="118" viewBox="0 0 206 118">
+      <line x1="12" y1="98" x2="194" y2="98" stroke="#94a3b8" stroke-width="1.2"/>
+      <rect x="24" y="42" width="16" height="56" fill="#c2410c" opacity=".82"/>
+      <rect x="29" y="42" width="6" height="56" fill="#fed7aa"/>
+      <line x1="32" y1="42" x2="64" y2="22" stroke="#475569" stroke-width="2.4"/>
+      <path d="M 64 22 Q 134 28 184 98" fill="rgba(254,215,170,.28)" stroke="#ea580c" stroke-width="2.6"/>
+      <circle cx="64" cy="22" r="5" fill="#ea580c"/>
+      <text x="88" y="112" font-size="8.5" font-family="monospace" fill="#64748b">580mm 夹心墙 · 脊高 4.0m</text>
+    </svg>`
+  },
+  {
+    no: '02',
+    cat: 'mainstream',
+    tag: '现代智能旗舰',
+    accent: '#0e7490',
+    name: '八连跨 Venlo 智能玻璃温室',
+    en: '8-SPAN VENLO GLASS GREENHOUSE',
+    repo: 'glass-greenhouse-teardown',
+    dims: '32.0m × 32.0m (1024 m²)',
+    height: '檐高 4.0m / 脊高 5.0m',
+    cover: '高透钢化玻璃围护',
+    highlight: '64扇交错顶天窗 + 8风机',
+    control: '6m外遮阳 + 64扇齿条天窗 + 南墙湿帘 + 北墙8台1400mm风机',
+    crop: '现代精准环控无土栽培、科研展示',
+    region: '全国现代化农业园区',
+    std: 'NY/T 2970 / GB/T 51424',
+    desc: '经典荷兰 Venlo 纹洛型连栋玻璃温室，8 跨 × 4.0 m 搭配 8m 焊接水平钢桁架、6.0m 外遮阳网架、64 扇棋盘交错顶天窗与整排湿帘-8台负压风机降温系统。',
+    svg: `<svg width="206" height="118" viewBox="0 0 206 118">
+      <line x1="12" y1="98" x2="194" y2="98" stroke="#94a3b8" stroke-width="1.2"/>
+      <line x1="22" y1="22" x2="184" y2="22" stroke="#334155" stroke-width="2.6"/>
+      <line x1="22" y1="22" x2="22" y2="98" stroke="#475569" stroke-width="2"/>
+      <line x1="184" y1="22" x2="184" y2="98" stroke="#475569" stroke-width="2"/>
+      <polyline points="22,52 42,36 62,52 82,36 102,52 122,36 142,52 162,36 184,52" fill="rgba(56,189,248,.2)" stroke="#0e7490" stroke-width="2.2"/>
+      <line x1="22" y1="52" x2="184" y2="52" stroke="#d97706" stroke-width="1.6"/>
+      <text x="64" y="112" font-size="8.5" font-family="monospace" fill="#64748b">8跨 Venlo · 6m 外遮阳</text>
+    </svg>`
+  },
+  {
+    no: '03',
+    cat: 'mainstream',
+    tag: '种植面积最广',
+    accent: '#0d9488',
+    name: '单栋装配式塑料拱棚',
+    en: 'SINGLE-SPAN PLASTIC ARCH (GP-C1036)',
+    repo: 'plastic-arch-greenhouse-teardown',
+    dims: '10.0m × 40.0m (400 m²)',
+    height: '肩高 1.8m / 脊高 3.6m',
+    cover: '0.12mm PO膜 + 40道压膜线',
+    highlight: '双侧24V电动卷膜 + 滴灌',
+    control: '双侧1.2m电动卷膜放风(40目网) + 内遮阳幕 + 膜下滴灌水肥',
+    crop: '春提早/秋延后大宗蔬菜（6垄高畦）',
+    region: '全国城乡广谱蔬菜基地',
+    std: 'GB/T 51057-2015 / NY/T 7',
+    desc: '我国应用最广泛的经济型装配式镀锌椭圆管单栋拱棚，矢跨比 0.18，配双侧 24V 电动卷膜通风与 40 目防虫网、6 垄银黑地膜高畦及 12 道膜下滴灌水肥一体化首部。',
+    svg: `<svg width="206" height="118" viewBox="0 0 206 118">
+      <line x1="14" y1="98" x2="192" y2="98" stroke="#94a3b8" stroke-width="1.2"/>
+      <path d="M 32 98 L 32 62 Q 103 14 174 62 L 174 98" fill="rgba(13,148,136,.16)" stroke="#475569" stroke-width="2.4"/>
+      <line x1="32" y1="70" x2="32" y2="92" stroke="#0d9488" stroke-width="3.2"/>
+      <line x1="174" y1="70" x2="174" y2="92" stroke="#0d9488" stroke-width="3.2"/>
+      <circle cx="32" cy="70" r="3.5" fill="#0d9488"/>
+      <circle cx="174" cy="70" r="3.5" fill="#0d9488"/>
+      <text x="58" y="112" font-size="8.5" font-family="monospace" fill="#64748b">10m跨 · 双侧1.2m卷膜</text>
+    </svg>`
+  },
+  {
+    no: '04',
+    cat: 'mainstream',
+    tag: '商业育苗主力',
+    accent: '#2563eb',
+    name: '8430 双层充气连栋薄膜温室',
+    en: '8430 DOUBLE-INFLATABLE FILM HOUSE',
+    repo: 'multispan-film-greenhouse-teardown',
+    dims: '32.0m × 28.0m (896 m²)',
+    height: '檐高 3.5m / 脊高 5.3m',
+    cover: '双层充气PO膜 (150Pa)',
+    highlight: '充气空气隔热层节能40%',
+    control: '100–220Pa双膜充气保压 + 4跨顶卷膜 + 外遮阳 + 湿帘4风机',
+    crop: '规模化花卉、蔬菜穴盘育苗（8列潮汐苗床）',
+    region: '华东、华中、华北商业园区',
+    std: 'NY/T 2970-2016 / GB/T 4455',
+    desc: '经典 8430 规格 4 连跨薄膜温室，核心亮点为内外双层 PO 膜智能鼓风保压形成空气隔热气枕（K值降至 3.7），配 5 道冷弯梯形天沟、顶卷膜天窗与 8 列移动潮汐育苗床。',
+    svg: `<svg width="206" height="118" viewBox="0 0 206 118">
+      <line x1="12" y1="98" x2="194" y2="98" stroke="#94a3b8" stroke-width="1.2"/>
+      <line x1="22" y1="22" x2="184" y2="22" stroke="#334155" stroke-width="2"/>
+      <path d="M 22 52 Q 42 26 62 52 Q 82 26 102 52 Q 122 26 142 52 Q 162 26 184 52" fill="rgba(37,99,235,.15)" stroke="#475569" stroke-width="2"/>
+      <path d="M 22 52 Q 42 19 62 52 Q 82 19 102 52 Q 122 19 142 52 Q 162 19 184 52" fill="none" stroke="#2563eb" stroke-width="1.8" stroke-dasharray="4 2"/>
+      <line x1="22" y1="52" x2="22" y2="98" stroke="#475569" stroke-width="2"/>
+      <line x1="184" y1="52" x2="184" y2="98" stroke="#475569" stroke-width="2"/>
+      <text x="58" y="112" font-size="8.5" font-family="monospace" fill="#64748b">4跨×8m · 双层充气气枕</text>
+    </svg>`
+  },
+  {
+    no: '05',
+    cat: 'mainstream',
+    tag: '科研保温抗雹',
+    accent: '#7c3aed',
+    name: 'PC 阳光板宽跨连栋温室',
+    en: 'WIDE-GABLE 10MM PC SHEET HOUSE',
+    repo: 'pc-sheet-greenhouse-teardown',
+    dims: '28.8m × 24.0m (691 m²)',
+    height: '檐高 4.5m / 脊高 6.6m',
+    cover: '10mm双层中空PC (K=2.95)',
+    highlight: '轨道行走喷灌车 + 翅片管',
+    control: '屋脊双侧齿轮齿条天窗 + 铝箔保温幕 + 行走喷灌机 + 85°C翅片管',
+    crop: '北方科研试验、精密无土基质栽培槽',
+    region: '北方寒冷、多冰雹及科研基地',
+    std: 'JG/T 116-2012 / JB/T 10297',
+    desc: '3 连跨 × 9.6 m 宽跨人字钢桁架屋面，覆盖 10 mm 双层中空聚碳酸酯阳光板与 6063-T5 铝合金压条，集成 3 跨悬挂式轨道行走微喷灌机与周边高频焊螺旋翅片管热水采暖。',
+    svg: `<svg width="206" height="118" viewBox="0 0 206 118">
+      <line x1="12" y1="98" x2="194" y2="98" stroke="#94a3b8" stroke-width="1.2"/>
+      <polyline points="22,52 49,26 76,52 103,26 130,52 157,26 184,52" fill="rgba(124,58,237,.16)" stroke="#0284c7" stroke-width="2.2"/>
+      <line x1="22" y1="52" x2="184" y2="52" stroke="#475569" stroke-width="1.6"/>
+      <line x1="22" y1="52" x2="22" y2="98" stroke="#475569" stroke-width="2"/>
+      <line x1="184" y1="52" x2="184" y2="98" stroke="#475569" stroke-width="2"/>
+      <line x1="49" y1="26" x2="62" y2="20" stroke="#7c3aed" stroke-width="2.5"/>
+      <line x1="103" y1="26" x2="116" y2="20" stroke="#7c3aed" stroke-width="2.5"/>
+      <line x1="157" y1="26" x2="170" y2="20" stroke="#7c3aed" stroke-width="2.5"/>
+      <text x="52" y="112" font-size="8.5" font-family="monospace" fill="#64748b">3跨×9.6m · 10mm 中空PC</text>
+    </svg>`
+  },
+  {
+    no: '06',
+    cat: 'climate',
+    tag: '热带自然排热',
+    accent: '#d97706',
+    name: '热带锯齿形连栋温室',
+    en: 'TROPICAL SAWTOOTH GREENHOUSE',
+    repo: 'sawtooth-greenhouse-teardown',
+    dims: '32.0m × 24.0m (768 m²)',
+    height: '檐高 4.5m / 锯齿高 6.1m',
+    cover: '非对称弧形PO膜 + 50目网',
+    highlight: '1.45m垂直立窗 + 6MPa微雾',
+    control: '4跨1.45m垂直锯齿立窗烟囱排热(48h⁻¹) + 6.0MPa高压微雾降温',
+    crop: '热带蝴蝶兰高架栽培、南方果菜',
+    region: '华南、西南、东南亚热带/亚热带',
+    std: 'NY/T 2970 / NY/T 2132',
+    desc: '专为高温高湿气候设计的 4.5 m 高檐非对称锯齿连栋温室，4 跨屋顶最高点设置 1.45 m 连续垂直排风立窗与防雨挑檐，利用热压烟囱效应配合 6.0 MPa 高压微雾闪蒸降温。',
+    svg: `<svg width="206" height="118" viewBox="0 0 206 118">
+      <line x1="12" y1="98" x2="194" y2="98" stroke="#94a3b8" stroke-width="1.2"/>
+      <path d="M 22 56 Q 42 30 62 28 L 62 56 Q 82 30 102 28 L 102 56 Q 122 30 142 28 L 142 56 Q 162 30 184 28 L 184 56" fill="rgba(217,119,6,.14)" stroke="#0284c7" stroke-width="2.1"/>
+      <line x1="62" y1="28" x2="70" y2="48" stroke="#d97706" stroke-width="2.6"/>
+      <line x1="102" y1="28" x2="110" y2="48" stroke="#d97706" stroke-width="2.6"/>
+      <line x1="142" y1="28" x2="150" y2="48" stroke="#d97706" stroke-width="2.6"/>
+      <line x1="184" y1="28" x2="192" y2="48" stroke="#d97706" stroke-width="2.6"/>
+      <line x1="22" y1="56" x2="22" y2="98" stroke="#475569" stroke-width="2"/>
+      <line x1="184" y1="56" x2="184" y2="98" stroke="#475569" stroke-width="2"/>
+      <text x="56" y="112" font-size="8.5" font-family="monospace" fill="#64748b">4跨锯齿立窗 · 6MPa微雾</text>
+    </svg>`
+  },
+  {
+    no: '07',
+    cat: 'advanced',
+    tag: '棚上发电棚下种菇',
+    accent: '#0369a1',
+    name: '农光互补光伏温室',
+    en: 'AGRIVOLTAIC PV GREENHOUSE',
+    repo: 'photovoltaic-greenhouse-teardown',
+    dims: '28.0m × 28.8m (806 m²)',
+    height: '檐高 3.6m / 南坡 27.4°',
+    cover: '50%棋盘双玻光伏 + 北玻璃',
+    highlight: '39.6 kWp 光伏 + 50kWh储能',
+    control: '72×550Wp双玻发电 + 40kW逆变储能 + 绿电LED全光谱补光',
+    crop: '喜阴高值食用菌（6列3层香菇菌棒架）',
+    region: '光照充足地区农光互补园区',
+    std: 'GB 50797-2012 / GB/T 51424',
+    desc: '不对称南向 27.4° 最佳发电倾角屋面，采用 50% 棋盘式铺设 72 块 550Wp 双玻单晶硅光伏组件（日均发电 196 kWh），配 40kW 逆变储能站与傍晚绿电 LED 补光系统。',
+    svg: `<svg width="206" height="118" viewBox="0 0 206 118">
+      <line x1="12" y1="98" x2="194" y2="98" stroke="#94a3b8" stroke-width="1.2"/>
+      <polyline points="22,60 44,28 76,60 98,28 130,60 152,28 184,60" fill="rgba(3,105,161,.14)" stroke="#38bdf8" stroke-width="2"/>
+      <line x1="44" y1="28" x2="76" y2="60" stroke="#11254a" stroke-width="4.2"/>
+      <line x1="98" y1="28" x2="130" y2="60" stroke="#11254a" stroke-width="4.2"/>
+      <line x1="152" y1="28" x2="184" y2="60" stroke="#11254a" stroke-width="4.2"/>
+      <line x1="22" y1="60" x2="22" y2="98" stroke="#475569" stroke-width="2"/>
+      <line x1="184" y1="60" x2="184" y2="98" stroke="#475569" stroke-width="2"/>
+      <text x="52" y="112" font-size="8.5" font-family="monospace" fill="#64748b">南坡27.4° · 39.6kWp棋盘</text>
+    </svg>`
+  },
+  {
+    no: '08',
+    cat: 'advanced',
+    tag: '仿生网壳立体雾培',
+    accent: '#059669',
+    name: '仿生鸟巢球形温室',
+    en: 'GEODESIC BIRD-NEST DOME',
+    repo: 'geodesic-dome-greenhouse-teardown',
+    dims: 'Φ24.0 m (452 m² / 3320 m³)',
+    height: '顶高 11.4 m 无立柱穹顶',
+    cover: '测地线三角 ETFE/PO 覆膜',
+    highlight: '18座气雾培塔 + 45m³蓄热水池',
+    control: '11.4m 5瓣花瓣天窗烟囱效应 + 45m³中央水体蓄热 + 18塔气雾培',
+    crop: '立体无土气雾培叶菜/草莓（等效 1180 m²）',
+    region: '生态示范园、多台风/高雪载区',
+    std: 'JGJ 7-2010 / 鸟巢温室开发与利用',
+    desc: '受蜂巢与鸟巢启发的外三角内网壳 0.65 m 双层空间桁架穹顶，无内部立柱、抗 11 级大风；内置 18 座 3.4 m 高立体气雾培栽培塔与中央 45 m³ 蓄热水池，综合节能达 50%。',
+    svg: `<svg width="206" height="118" viewBox="0 0 206 118">
+      <line x1="14" y1="98" x2="192" y2="98" stroke="#94a3b8" stroke-width="1.2"/>
+      <path d="M 30 98 A 73 70 0 0 1 176 98" fill="rgba(5,150,105,.14)" stroke="#475569" stroke-width="2.4"/>
+      <path d="M 38 98 A 65 62 0 0 1 168 98" fill="none" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <rect x="82" y="92" width="42" height="6" fill="#0891b2" rx="2"/>
+      <rect x="52" y="70" width="7" height="28" fill="#059669"/>
+      <rect x="147" y="70" width="7" height="28" fill="#059669"/>
+      <polyline points="92,30 103,20 114,30" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+      <text x="52" y="112" font-size="8.5" font-family="monospace" fill="#64748b">Φ24m 双层网壳 · 18塔雾培</text>
+    </svg>`
+  }
+];
+
+const USER = 'liangle0709le';
+const cardsEl = document.getElementById('cards');
+const cmpBody = document.getElementById('cmp-body');
+
+for (const it of ITEMS) {
+  const liveUrl = `https://${USER}.github.io/${it.repo}/`;
+
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.dataset.cat = it.cat;
+  card.innerHTML = `
+    <div class="card-top">
+      <div class="svg-box">
+        <span class="num">${it.no}</span>
+        <span class="tag" style="background:${it.accent}">${it.tag}</span>
+        ${it.svg}
+      </div>
+      <div class="card-head">
+        <div>
+          <div class="card-title"><h2>${it.name}</h2></div>
+          <div class="card-en">${it.en}</div>
+          <p class="card-desc">${it.desc}</p>
+        </div>
+        <div class="specs">
+          <div><span>尺度</span><b>${it.dims}</b></div>
+          <div><span>标高</span><b>${it.height}</b></div>
+          <div><span>覆材</span><b>${it.cover}</b></div>
+          <div><span>亮点</span><b style="color:${it.accent}">${it.highlight}</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-foot">
+      <span class="std-pill">${it.std}</span>
+      <div class="actions">
+        <button class="btn" data-preview="${liveUrl}" data-title="${it.no} · ${it.name}">快速预览</button>
+        <a class="btn btn-primary" style="background:${it.accent}" href="${liveUrl}" target="_blank" rel="noopener">进入 3D 拆解 ↗</a>
+      </div>
+    </div>
+  `;
+  cardsEl.appendChild(card);
+
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td style="white-space:nowrap;font-weight:700"><span class="dot" style="background:${it.accent}"></span><a href="${liveUrl}" target="_blank" rel="noopener">${it.name}</a></td>
+    <td style="font-family:var(--mono);font-size:11.5px">${it.dims}<br><span style="color:var(--mute)">${it.height}</span></td>
+    <td>${it.cover}</td>
+    <td>${it.control}</td>
+    <td>${it.crop}</td>
+    <td>${it.region}</td>
+    <td style="font-family:var(--mono);font-size:11px;color:#475569">${it.std}</td>
+  `;
+  cmpBody.appendChild(tr);
+}
+
+// Category filters
+document.querySelectorAll('.fbtn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.fbtn').forEach((b) => b.classList.remove('on'));
+    btn.classList.add('on');
+    const cat = btn.dataset.cat;
+    document.querySelectorAll('.card').forEach((c) => {
+      c.classList.toggle('hidden', cat !== 'all' && c.dataset.cat !== cat);
+    });
+  });
+});
+
+// Embedded 3D Preview Modal
+const modal = document.getElementById('modal');
+const mFrame = document.getElementById('m-frame');
+const mTitle = document.getElementById('m-title');
+const mOpen = document.getElementById('m-open');
+document.querySelectorAll('[data-preview]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const url = btn.dataset.preview;
+    mTitle.textContent = btn.dataset.title + ' · 3D 交互式拆解';
+    mOpen.href = url;
+    mFrame.src = url;
+    modal.classList.add('open');
+  });
+});
+const closeModal = () => {
+  modal.classList.remove('open');
+  mFrame.src = 'about:blank';
+};
+document.getElementById('m-close').addEventListener('click', closeModal);
+modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+</script>
+</body>
+</html>
